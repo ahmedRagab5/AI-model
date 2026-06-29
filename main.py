@@ -13,7 +13,7 @@ from typing import List, Annotated
 
 app = FastAPI()
 
-device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+device = "cpu"
 
 class_names = [
     'Bacterial_spot',
@@ -37,7 +37,7 @@ transform = transforms.Compose([
 
 model = mobilenet_v2()
 model.classifier[1] = nn.Linear(model.last_channel, len(class_names))
-model.load_state_dict(torch.load("tomato_model.h5", map_location=device))
+model.load_state_dict(torch.load("tomato_model.h5", map_location="cpu"))
 model.to(device)
 model.eval()
 print("✅ Model Loaded")
@@ -67,6 +67,15 @@ def severity(img):
 # ─────────────────────────────────────────────────────────────
 # Endpoint جديد: تحليل مجموعة صور لنفس الشجرة
 # ─────────────────────────────────────────────────────────────
+@app.get("/")
+def root():
+    return {
+        "status": "running",
+        "model": "loaded"
+    }
+
+
+
 @app.post("/analyze_tree")
 async def analyze_tree(
     images: List[UploadFile] = File(...)

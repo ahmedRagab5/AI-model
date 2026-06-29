@@ -1,19 +1,10 @@
-# ============================================================
-# ملف الإصدارات المتوافقة مع موديل MobileNetV2 + TensorFlow
-# ============================================================
+fastapi==0.136.1
+uvicorn==0.46.0
+python-multipart==0.0.27
 
-# الأساس: TensorFlow
-tensorflow==2.10.0
+torch==2.12.1
+torchvision==0.27.1
 
-# FastAPI و السيرفر
-fastapi==0.104.1
-uvicorn[standard]==0.24.0
-
-# رفع الملفات
-python-multipart==0.0.6
-
-# معالجة الصور
-Pillow==10.0.1
-
-# الحسابات
-numpy==1.24.3
+numpy==2.4.4
+pillow==12.2.0
+opencv-python-headless==4.13.0.92
