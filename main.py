@@ -8,10 +8,14 @@ import torch.nn.functional as F
 import io
 import cv2
 import numpy as np
+import time
 from collections import Counter
 from typing import List, Annotated
 
 app = FastAPI()
+
+torch.set_grad_enabled(False)
+torch.set_num_threads(1)
 
 device = "cpu"
 
@@ -40,19 +44,49 @@ model.classifier[1] = nn.Linear(model.last_channel, len(class_names))
 model.load_state_dict(torch.load("tomato_model.h5", map_location="cpu"))
 model.to(device)
 model.eval()
+
 print("✅ Model Loaded")
 
 
+dummy = torch.randn(1, 3, 224, 224)
+
+with torch.inference_mode():
+    model(dummy)
+
+print("🔥 Warmup Done")
+
+
+# def predict(img):
+#     x = transform(img).unsqueeze(0).to(device)
+#     with torch.no_grad():
+#         out = model(x)
+#         probs = F.softmax(out, dim=1)
+#         conf, pred = torch.max(probs, 1)
+#     return class_names[pred.item()], round(conf.item() * 100, 2)
+
 def predict(img):
-    x = transform(img).unsqueeze(0).to(device)
-    with torch.no_grad():
+
+    img = img.resize((224, 224))
+
+    x = transform(img).unsqueeze(0)
+
+    with torch.inference_mode():
         out = model(x)
-        probs = F.softmax(out, dim=1)
-        conf, pred = torch.max(probs, 1)
-    return class_names[pred.item()], round(conf.item() * 100, 2)
+
+    probs = F.softmax(out, dim=1)
+
+    conf, pred = torch.max(probs, 1)
+
+    return (
+        class_names[pred.item()],
+        round(conf.item()*100,2)
+    )
 
 
 def severity(img):
+
+    img = img.resize((224,224))
+
     img = np.array(img)
     hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
     leaf = cv2.inRange(hsv, (25, 20, 20), (95, 255, 255))
@@ -202,7 +236,15 @@ async def compare(
 
 @app.post("/predict")
 async def predict_one(image: UploadFile = File(...)):
+    start = time.time()
     img = Image.open(io.BytesIO(await image.read())).convert("RGB")
     disease, confidence = predict(img)
     percent = severity(img)
+    print(
+        "time:",
+        round(
+            time.time()-start,
+            2
+        )
+    )
     return {"disease": disease, "confidence": confidence, "disease_percent": percent}
