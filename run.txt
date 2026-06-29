@@ -1,0 +1,7 @@
+شغله ب 
+uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+
+
+جربه على بوست مان  وابعت اكتر من صوره
+
+http://127.0.0.1:8000/analyze_tree
